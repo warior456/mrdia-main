@@ -1,5 +1,5 @@
 const fs = require("fs");
-const FileScanner = require('node-recursive-directory');
+const FileScanner = require("../../functions/FileScanner");
 
 module.exports = async (DiscordClient, RootPath) => {
     const ScannedFiles = await FileScanner(`${RootPath}/src/events`)
