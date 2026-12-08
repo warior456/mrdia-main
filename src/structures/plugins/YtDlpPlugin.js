@@ -240,6 +240,8 @@ class CustomYtDlpPlugin extends ExtractorPlugin {
 		this.SongClass = options.Song ? createYtDlpSongClass(options.Song) : YtDlpSong;
 		this.PlaylistClass = options.Playlist || Playlist;
 		this.binaryPath = options.binaryPath || findBinary();
+		this._updatePromise = null;
+		this._lastUpdateCheck = 0;
 
 		if (!fs.existsSync(this.binaryPath)) {
 			downloadBinary(this.binaryPath)
@@ -258,16 +260,78 @@ class CustomYtDlpPlugin extends ExtractorPlugin {
 	}
 
 	async checkUpdate() {
+		if (this._updatePromise) {
+			return this._updatePromise;
+		}
+
+		this._lastUpdateCheck = Date.now();
+		this._updatePromise = new Promise((resolve) => {
+			try {
+				let updated = false;
+				const proc = spawn(this.binaryPath, ["-U"]);
+				proc.stdout?.on("data", (data) => {
+					const str = data.toString().trim();
+					if (str.includes("Updating") || str.includes("Updated")) {
+						updated = true;
+						console.log(`[YtDlpPlugin] ${str}`);
+					}
+				});
+				proc.stderr?.on("data", (data) => {
+					const str = data.toString().trim();
+					if (str) {
+						console.warn(`[YtDlpPlugin] Update notice: ${str}`);
+					}
+				});
+				proc.on("error", (err) => {
+					console.warn(`[YtDlpPlugin] Background update check notice:`, err.message);
+					resolve(false);
+				});
+				proc.on("close", () => {
+					resolve(updated);
+				});
+			} catch (err) {
+				console.warn(`[YtDlpPlugin] Background update check notice:`, err.message);
+				resolve(false);
+			}
+		}).finally(() => {
+			this._updatePromise = null;
+		});
+
+		return this._updatePromise;
+	}
+
+	async runWithAutoUpdate(flags) {
 		try {
-			const proc = spawn(this.binaryPath, ["-U"]);
-			proc.stdout?.on("data", (data) => {
-				const str = data.toString().trim();
-				if (str.includes("Updating") || str.includes("Updated")) {
-					console.log(`[YtDlpPlugin] ${str}`);
-				}
-			});
+			return await runYtDlp(this.binaryPath, flags);
 		} catch (err) {
-			console.warn(`[YtDlpPlugin] Background update check notice:`, err.message);
+			const msg = (err.message || "").toLowerCase();
+			const isNonUpdateable =
+				msg.includes("private video") ||
+				msg.includes("confirm your age") ||
+				msg.includes("age-restricted") ||
+				msg.includes("members-only");
+
+			const cooldownMs = 5 * 60 * 1000;
+			const canCheckUpdate =
+				this.options.autoUpdate &&
+				!isNonUpdateable &&
+				(this._updatePromise || Date.now() - this._lastUpdateCheck >= cooldownMs);
+
+			if (canCheckUpdate) {
+				console.warn(`[YtDlpPlugin] yt-dlp failed, checking for update before retrying...`);
+				const updated = await this.checkUpdate();
+				if (updated) {
+					try {
+						return await runYtDlp(this.binaryPath, flags);
+					} catch (retryErr) {
+						const cleanMsg = formatYtDlpError(retryErr.message);
+						throw new DisTubeError("YTDLP_ERROR", cleanMsg);
+					}
+				}
+			}
+
+			const cleanMsg = formatYtDlpError(err.message);
+			throw new DisTubeError("YTDLP_ERROR", cleanMsg);
 		}
 	}
 
@@ -317,13 +381,7 @@ class CustomYtDlpPlugin extends ExtractorPlugin {
 			flags.push("--cookies", this.options.cookies);
 		}
 
-		let info;
-		try {
-			info = await runYtDlp(this.binaryPath, flags);
-		} catch (err) {
-			const cleanMsg = formatYtDlpError(err.message);
-			throw new DisTubeError("YTDLP_ERROR", cleanMsg);
-		}
+		const info = await this.runWithAutoUpdate(flags);
 
 		if (info._type === "playlist" || Array.isArray(info.entries)) {
 			let entries = (info.entries || []).filter(
@@ -382,13 +440,7 @@ class CustomYtDlpPlugin extends ExtractorPlugin {
 			flags.push("--cookies", this.options.cookies);
 		}
 
-		let info;
-		try {
-			info = await runYtDlp(this.binaryPath, flags);
-		} catch (err) {
-			const cleanMsg = formatYtDlpError(err.message);
-			throw new DisTubeError("YTDLP_ERROR", cleanMsg);
-		}
+		const info = await this.runWithAutoUpdate(flags);
 
 		if (Array.isArray(info.entries)) {
 			if (!info.entries[0]?.url) {
