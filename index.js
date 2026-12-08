@@ -60,11 +60,15 @@ class DisTubeClient extends Client {
 	constructor(options) {
 		super(options);
 
+		// Keep SoundCloud for URLs only so YouTube (YtDlpPlugin) is the default search provider
+		const soundCloudPlugin = new SoundCloudPlugin();
+		soundCloudPlugin.type = "playable-extractor";
+
 		// Initialize DisTube
 		this.distube = new DisTube(this, {
 			plugins: [
 				new SpotifyPlugin(),
-				new SoundCloudPlugin(),
+				soundCloudPlugin,
 				new DeezerPlugin(),
 				new DirectLinkPlugin(),
 				new YtDlpPlugin({ Song, Playlist }),

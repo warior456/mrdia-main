@@ -131,13 +131,13 @@ module.exports = {
 The bot extends `Client` into `DisTubeClient` inside `index.js`.
 Plugins configured in `this.distube`:
 - `SpotifyPlugin` (`@distube/spotify`)
-- `SoundCloudPlugin` (`@distube/soundcloud`)
+- `SoundCloudPlugin` (`@distube/soundcloud`, `type` set to `"playable-extractor"` so it handles SoundCloud URLs without overriding default YouTube search)
 - `DeezerPlugin` (`@distube/deezer`)
 - `DirectLinkPlugin` (`@distube/direct-link`)
-- `YtDlpPlugin` (`./src/structures/plugins/YtDlpPlugin.js` - custom fallback/primary extractor)
+- `YtDlpPlugin` (`./src/structures/plugins/YtDlpPlugin.js` - default search provider and fallback/primary extractor)
 
 ### 4.2 Custom `YtDlpPlugin`
-- Extends `PlayableExtractorPlugin` from `distube`.
+- Extends `ExtractorPlugin` from `distube` and implements `searchSong()` (resolving non-URL queries via `ytsearch1:`).
 - Discovers `yt-dlp` in `node_modules`, system `PATH`, or local `bin/`.
 - If missing, auto-downloads the latest binary release from GitHub releases.
 - Spawns `yt-dlp` using `--dump-single-json` with Android client arguments to resolve streams.

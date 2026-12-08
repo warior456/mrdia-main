@@ -1,4 +1,4 @@
-const { PlayableExtractorPlugin, Song, Playlist, DisTubeError } = require("distube");
+const { ExtractorPlugin, Song, Playlist, DisTubeError } = require("distube");
 const { spawn, execSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
@@ -233,7 +233,7 @@ function createYtDlpSongClass(BaseSong) {
 
 const YtDlpSong = createYtDlpSongClass(Song);
 
-class CustomYtDlpPlugin extends PlayableExtractorPlugin {
+class CustomYtDlpPlugin extends ExtractorPlugin {
 	constructor(options = {}) {
 		super();
 		this.options = { autoUpdate: true, ...options };
@@ -286,6 +286,10 @@ class CustomYtDlpPlugin extends PlayableExtractorPlugin {
 
 	validate() {
 		return true;
+	}
+
+	async searchSong(query, options = {}) {
+		return this.resolve(query, options);
 	}
 
 	async resolve(input, options = {}) {
