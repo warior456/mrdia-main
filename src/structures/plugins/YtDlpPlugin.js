@@ -182,6 +182,9 @@ function formatYtDlpError(rawMsg) {
 	if (msg.includes("private video")) {
 		return "This video is private and cannot be played.";
 	}
+	if (msg.includes("requested format is not available")) {
+		return "No playable audio format was found for this video.";
+	}
 	if (msg.includes("video unavailable") || msg.includes("this video has been removed") || msg.includes("not available")) {
 		return "This video is unavailable or has been removed.";
 	}
@@ -372,9 +375,7 @@ class CustomYtDlpPlugin extends ExtractorPlugin {
 			"--prefer-free-formats",
 			"--skip-download",
 			"--simulate",
-			isPlaylistUrl ? "--flat-playlist" : "--no-playlist",
-			"--extractor-args",
-			"youtube:player_client=android"
+			isPlaylistUrl ? "--flat-playlist" : "--no-playlist"
 		];
 
 		if (this.options.cookies) {
@@ -430,10 +431,8 @@ class CustomYtDlpPlugin extends ExtractorPlugin {
 			"--skip-download",
 			"--simulate",
 			"--no-playlist",
-			"--extractor-args",
-			"youtube:player_client=android",
 			"-f",
-			"ba/ba*"
+			"ba/ba*/b"
 		];
 
 		if (this.options.cookies) {

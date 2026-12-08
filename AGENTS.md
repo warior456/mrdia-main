@@ -140,7 +140,7 @@ Plugins configured in `this.distube`:
 - Extends `ExtractorPlugin` from `distube` and implements `searchSong()` (resolving non-URL queries via `ytsearch1:`).
 - Discovers `yt-dlp` in `node_modules`, system `PATH`, or local `bin/`.
 - If missing, auto-downloads the latest binary release from GitHub releases.
-- Spawns `yt-dlp` using `--dump-single-json` with Android client arguments to resolve streams.
+- Spawns `yt-dlp` using `--dump-single-json` with default client selection to resolve streams, and automatically runs `yt-dlp -U` + retries once on eligible errors.
 - **Rule**: `YtDlpPlugin` should remain the last plugin in DisTube's plugin array so specialized source plugins (Spotify, SoundCloud, Deezer) take precedence.
 
 ### 4.3 Music Functions & Metadata
